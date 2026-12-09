@@ -1,0 +1,32 @@
+Package: safetyreviewcommons
+Title: Safety Review Assistant - commons agent with validated SAS macros on SAS Viya
+Version: 0.2.0
+Description: Merge of sol-eng/TrialLens (commons agent, Claude on AWS Bedrock)
+    and sol-eng/safety-review-assistant (live SAS in Viya via viyar with an
+    evidence panel). Trusted calculations are validated SAS macros executed
+    on SAS Viya against the ADAM library; ad-hoc SQL runs on a per-viewer
+    DuckDB snapshot of the same library.
+Imports:
+    commons,
+    ellmer,
+    paws.common,
+    shiny,
+    bslib,
+    shinychat,
+    DT,
+    promises,
+    duckdb,
+    DBI,
+    gt,
+    ggplot2,
+    scales,
+    httr2,
+    curl,
+    jsonlite,
+    openssl,
+    connectcreds,
+    viyar,
+    rstudioapi
+Remotes:
+    sol-eng/viyar
+Encoding: UTF-8

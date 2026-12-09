@@ -1,0 +1,154 @@
+$version: 0.1.0
+$learn_more: https://data-dict.tidyverse.org/
+name: adam
+label: CDISCPILOT01 - ADaM safety datasets (SAS Viya library ADAM)
+description: >
+  ADaM analysis datasets for study CDISCPILOT01 (xanomeline transdermal,
+  mild-to-moderate Alzheimer's disease; 26 weeks; three arms). The governed
+  copy lives in the SAS Viya library ADAM; these tables are a read-only
+  snapshot of ADAM.ADSL and ADAM.ADAE taken when the session connected.
+  The validated SAS macros run against ADAM directly. Column names are
+  uppercase in both places. SAS string comparisons are case-sensitive and
+  all coded values below are uppercase as stored.
+
+tables:
+  - name: ADSL
+    label: Subject-level analysis dataset
+    description: >
+      One row per subject. Population flags, actual treatment arm and
+      baseline demographics. Use for denominators: a percentage of subjects
+      is n / (subjects in the population flag, by TRT01A).
+    columns:
+      - name: USUBJID
+        type: string
+        constraints: [primary_key]
+        description: Unique subject identifier.
+        examples: ["01-701-1015", "01-701-1023", "01-703-1096", "01-708-1347", "01-718-1371"]
+      - name: TRT01A
+        type: enum
+        values: ["Placebo", "Xanomeline Low Dose", "Xanomeline High Dose"]
+        description: Actual treatment for period 01. Same values as ADAE.TRTA. Group by this.
+      - name: SAFFL
+        type: enum
+        values: {Y: In safety population, N: Not in safety population}
+        description: Safety population flag - received at least one dose. Default population for every AE analysis.
+      - name: AGE
+        type: number(quantity)
+        units: years
+        range: [50, 89]
+      - name: AGEGR1
+        type: enum
+        values: ["<65", "65-80", ">80"]
+        description: Age group. "Over 65" means 65-80 plus >80.
+      - name: SEX
+        type: enum
+        values: {F: Female, M: Male}
+      - name: RACE
+        type: enum
+        values: ["WHITE", "BLACK OR AFRICAN AMERICAN", "AMERICAN INDIAN OR ALASKA NATIVE", "ASIAN"]
+      - name: TRTSDT
+        type: date
+        range: [2012-12-30, 2014-12-31]
+        description: Date of first study drug exposure (study day 1).
+      - name: TRTEDT
+        type: date
+        range: [2013-01-01, 2015-03-31]
+        description: Date of last study drug exposure.
+      - name: TRTDURD
+        type: number(quantity)
+        units: days
+        range: [1, 200]
+        description: Treatment duration in days; used to censor subjects with no TEAE.
+
+  - name: ADAE
+    label: Adverse events analysis dataset
+    description: >
+      One row per reported adverse event (a subject can have many rows and a
+      preferred term can recur). Only rows with TRTEMFL = 'Y' are
+      treatment-emergent; every standard AE summary filters on that. Subject
+      counts need COUNT(DISTINCT USUBJID); event counts use COUNT(*). Always
+      say which one you report.
+    columns:
+      - name: USUBJID
+        type: string
+        constraints: [required, foreign_key]
+        examples: ["01-701-1015", "01-701-1023", "01-703-1096", "01-708-1347", "01-718-1371"]
+      - name: TRTA
+        type: enum
+        values: ["Placebo", "Xanomeline Low Dose", "Xanomeline High Dose"]
+        description: Actual treatment at the time of the event. Equals ADSL.TRT01A.
+      - name: AETERM
+        type: string
+        description: Verbatim (investigator-reported) term. Prefer AEDECOD for summaries.
+        examples: ["APPLICATION SITE ERYTHEMA", "DIARRHOEA", "HEADACHE", "PRURITUS GENERALISED", "SINUS BRADYCARDIA"]
+      - name: AEDECOD
+        type: string
+        description: MedDRA preferred term (PT), UPPERCASE.
+        examples: ["APPLICATION SITE ERYTHEMA", "DIARRHOEA", "HEADACHE", "PRURITUS", "SINUS BRADYCARDIA"]
+      - name: AEBODSYS
+        type: string
+        description: >
+          MedDRA system organ class (SOC), UPPERCASE. Hepatic events sit under
+          'HEPATOBILIARY DISORDERS'; liver enzyme findings under 'INVESTIGATIONS'.
+        examples: ["SKIN AND SUBCUTANEOUS TISSUE DISORDERS", "GASTROINTESTINAL DISORDERS", "CARDIAC DISORDERS", "NERVOUS SYSTEM DISORDERS", "HEPATOBILIARY DISORDERS"]
+      - name: AESEV
+        type: enum
+        values: [MILD, MODERATE, SEVERE]
+        description: Investigator-assessed severity.
+      - name: AESER
+        type: enum
+        values: {Y: Serious, N: Not serious}
+        description: Serious adverse event flag (ICH E2A).
+      - name: AEREL
+        type: enum
+        values: [NONE, REMOTE, POSSIBLE, PROBABLE]
+        description: Investigator causality. Per the SAP, "drug-related" = POSSIBLE or PROBABLE.
+      - name: AEOUT
+        type: string
+        description: Outcome of the event. A death attributed to an AE is AEOUT = 'FATAL'.
+        examples: ["RECOVERED/RESOLVED", "RECOVERING/RESOLVING", "NOT RECOVERED/NOT RESOLVED", "FATAL", "UNKNOWN"]
+      - name: ASTDY
+        type: number(ordinal)
+        range: [-30, 200]
+        description: Study day of onset relative to first dose (day 1 = TRTSDT; no day 0).
+      - name: AENDY
+        type: number(ordinal)
+        range: [-30, 220]
+        description: Study day the event ended.
+      - name: TRTEMFL
+        type: enum
+        values: {Y: Treatment-emergent, N: Not treatment-emergent}
+        description: Treatment-emergent flag - onset on/after first dose and within 30 days of last dose.
+      - name: AOCCFL
+        type: enum
+        values: {Y: First occurrence for the subject, N: Not first occurrence}
+        description: First-occurrence flag; AOCCFL = 'Y' gives one row per subject.
+      - name: CQ01NAM
+        type: string
+        description: Customised query name; 'DERMATOLOGIC EVENTS' for the protocol-defined dermatologic AE grouping, blank otherwise.
+        examples: ["DERMATOLOGIC EVENTS", ""]
+
+relationships:
+  - join: ADAE.USUBJID = ADSL.USUBJID
+    cardinality: many-to-one
+    description: Every AE row belongs to one subject. Join to ADSL for denominators and baseline covariates.
+
+glossary:
+  TEAE: >
+    Treatment-emergent adverse event: onset on or after the first dose and no
+    later than 30 days after the last dose (TRTEMFL = 'Y').
+  SAE: >
+    Serious adverse event (AESER = 'Y'): death, life-threatening,
+    hospitalisation, persistent disability, congenital anomaly, or other
+    medically important event (ICH E2A).
+  drug-related: >
+    Per the SAP, an AE is drug-related when AEREL is POSSIBLE or PROBABLE.
+    REMOTE and NONE are not related.
+  safety population: >
+    All subjects who received at least one dose, analysed by actual treatment
+    (SAFFL = 'Y', group by TRT01A / TRTA).
+  incidence: >
+    Subjects with at least one qualifying event divided by subjects in the
+    population for that arm. Counted per subject, never per event.
+  SOC: MedDRA system organ class (AEBODSYS).
+  PT: MedDRA preferred term (AEDECOD).
